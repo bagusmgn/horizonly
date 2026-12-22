@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocalTable } from '../../hooks/useLocalTable';
 import { buildTripDays } from '../../utils/dateHelpers';
+import MoneyInput from '../common/MoneyInput';
 
 const INITIAL = {
   name: '',
@@ -57,7 +58,12 @@ export default function TripForm({ onSaved, onCancel }) {
         <option value="EUR">EUR</option>
         <option value="SGD">SGD</option>
       </select>
-      <input type="number" name="budget_total" placeholder="Estimasi anggaran" value={form.budget_total} onChange={handleChange} />
+      <MoneyInput
+        name="budget_total"
+        placeholder="Estimasi anggaran"
+        value={form.budget_total}
+        onChange={(digits) => setForm((f) => ({ ...f, budget_total: digits }))}
+      />
       <button type="submit">Simpan trip</button>
       {onCancel && <button type="button" onClick={onCancel}>Batal</button>}
     </form>

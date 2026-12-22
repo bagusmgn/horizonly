@@ -1,10 +1,13 @@
+import { useRef } from 'react';
 import { useLocalTable } from '../hooks/useLocalTable';
 import ThemeToggle from '../components/common/ThemeToggle';
+import { createBackup, restoreBackup } from '../services/backup';
 
 export default function ProfilPage({ theme, onToggle }) {
   const { rows: trips } = useLocalTable('trips');
   const { rows: wishlist } = useLocalTable('wishlist_items');
   const { rows: expenses } = useLocalTable('expenses');
+  const fileRef = useRef(null);
 
   const handleReset = () => {
     if (!window.confirm('Hapus semua trip, favorit, dan pengeluaran?')) return;
@@ -12,6 +15,19 @@ export default function ProfilPage({ theme, onToggle }) {
       .filter((k) => k.startsWith('tripplanner:') && k !== 'tripplanner:theme' && k !== 'tripplanner:rates')
       .forEach((k) => localStorage.removeItem(k));
     window.location.reload();
+  };
+
+  const handleRestore = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!window.confirm('Pulihkan cadangan? Data trip yang ada sekarang akan diganti.')) return;
+    try {
+      await restoreBackup(file);
+      window.location.reload();
+    } catch (err) {
+      window.alert(err.message || 'Gagal memulihkan cadangan.');
+    }
   };
 
   return (
@@ -40,8 +56,26 @@ export default function ProfilPage({ theme, onToggle }) {
 
       <section className="panel settings">
         <div>
-          <h4>Data</h4>
-          <p className="muted">Semua data tersimpan di browser ini.</p>
+          <h4>Cadangan data</h4>
+          <p className="muted">Unduh semua data sebagai file JSON, atau pulihkan dari file cadangan.</p>
+        </div>
+        <div className="settings__actions">
+          <button onClick={createBackup}>Cadangkan data</button>
+          <button onClick={() => fileRef.current?.click()}>Pulihkan</button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleRestore}
+            hidden
+          />
+        </div>
+      </section>
+
+      <section className="panel settings">
+        <div>
+          <h4>Hapus data</h4>
+          <p className="muted">Semua data di browser ini akan dihapus permanen. Cadangkan dulu jika perlu.</p>
         </div>
         <button className="danger" onClick={handleReset}>Hapus semua data</button>
       </section>

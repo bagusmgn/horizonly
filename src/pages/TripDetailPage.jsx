@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTripStore } from '../hooks/useTripStore';
 import { useRates } from '../hooks/useRates';
 import { formatRange } from '../utils/dateHelpers';
+import { exportTripPdf } from '../services/pdfExport';
 import ItineraryView from '../components/itinerary/ItineraryView';
 import BudgetView from '../components/budget/BudgetView';
 import ChecklistView from '../components/checklist/ChecklistView';
@@ -18,6 +19,7 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
   const store = useTripStore(tripId);
   const rates = useRates();
   const [tab, setTab] = useState('itinerary');
+  const [exporting, setExporting] = useState(false);
 
   if (!store.trip) {
     return (
@@ -38,6 +40,25 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
     onDeleted?.();
   };
 
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      await exportTripPdf({
+        trip,
+        days: store.tripDays,
+        activitiesOfDay: store.activitiesOfDay,
+        expenses: store.expenses,
+        checklist: store.checklist,
+        wishlist: store.wishlist,
+      });
+    } catch (err) {
+      console.error('Gagal membuat PDF:', err);
+      window.alert('Gagal membuat PDF. Cek Console untuk detailnya.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="trip-detail">
       <header className="trip-detail__header">
@@ -46,7 +67,12 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
           <h1>{trip.destination}</h1>
           <p>{formatRange(trip.start_date, trip.end_date)}</p>
         </div>
-        <button className="danger" onClick={handleDelete}>Hapus trip</button>
+        <div className="trip-detail__actions">
+          <button onClick={handleExport} disabled={exporting}>
+            {exporting ? 'Membuat PDF...' : 'Export PDF'}
+          </button>
+          <button className="danger" onClick={handleDelete}>Hapus trip</button>
+        </div>
       </header>
 
       <nav className="trip-detail__tabs">

@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { todayLocal } from '../../utils/dateHelpers';
 import { summarizeExpenses, CATEGORIES } from '../../utils/budgetCalc';
+import { todayLocal } from '../../utils/dateHelpers';
+import MoneyInput from '../common/MoneyInput';
 
-const INITIAL = {
+const emptyForm = () => ({
   category: 'food',
   amount: '',
   description: '',
   spent_on: todayLocal(),
-};
+});
 
 export default function BudgetView({ trip, expenses, expensesTable, rates }) {
-  const [form, setForm] = useState(INITIAL);
+  const [form, setForm] = useState(emptyForm);
 
   if (!rates) return <p className="muted">Memuat kurs...</p>;
 
@@ -28,7 +29,7 @@ export default function BudgetView({ trip, expenses, expensesTable, rates }) {
       amount: Number(form.amount),
       currency: trip.currency,
     });
-    setForm(INITIAL);
+    setForm(emptyForm());
   };
 
   const sortedExpenses = [...expenses].sort((a, b) =>
@@ -79,7 +80,12 @@ export default function BudgetView({ trip, expenses, expensesTable, rates }) {
         <select name="category" value={form.category} onChange={handleChange}>
           {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <input type="number" name="amount" placeholder={`Jumlah (${trip.currency})`} value={form.amount} onChange={handleChange} min="0" />
+        <MoneyInput
+          name="amount"
+          placeholder={`Jumlah (${trip.currency})`}
+          value={form.amount}
+          onChange={(digits) => setForm((f) => ({ ...f, amount: digits }))}
+        />
         <input name="description" placeholder="Keterangan" value={form.description} onChange={handleChange} />
         <input type="date" name="spent_on" value={form.spent_on} onChange={handleChange} />
         <button type="submit">Catat pengeluaran</button>

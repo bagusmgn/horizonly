@@ -457,3 +457,10 @@ input.range__input::-moz-range-thumb {
   .result-row { grid-template-columns: 40px 1fr auto; padding: 12px; }
   .result-row__flag { width: 40px; height: 40px; }
 }
+
+/* ================= Aksi header detail trip ================= */
+.trip-detail__actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.trip-detail__actions button:first-child { background: var(--cta-bg); color: var(--cta-text); font-weight: 600; }
+.trip-detail__actions button:first-child:hover { background: var(--accent-strong); }
+.trip-detail__actions button:disabled { opacity: 0.6; cursor: wait; }
+.settings__actions { display: flex; gap: 8px; flex-wrap: wrap; }
