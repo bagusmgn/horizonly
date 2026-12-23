@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useToast } from '../common/Toast';
 import { summarizeExpenses, CATEGORIES } from '../../utils/budgetCalc';
 import { todayLocal } from '../../utils/dateHelpers';
 import MoneyInput from '../common/MoneyInput';
@@ -12,6 +13,7 @@ const emptyForm = () => ({
 
 export default function BudgetView({ trip, expenses, expensesTable, rates }) {
   const [form, setForm] = useState(emptyForm);
+  const { notify } = useToast();
 
   if (!rates) return <p className="muted">Memuat kurs...</p>;
 
@@ -100,7 +102,10 @@ export default function BudgetView({ trip, expenses, expensesTable, rates }) {
             </div>
             <div>
               {e.currency} {Number(e.amount).toLocaleString('id-ID')}
-              <button className="icon-btn" title="Hapus" onClick={() => expensesTable.remove(e.id)}>×</button>
+              <button className="icon-btn" title="Hapus" onClick={() => {
+                expensesTable.remove(e.id);
+                notify('Pengeluaran dihapus', { actionLabel: 'Batalkan', onAction: () => expensesTable.restore([e]) });
+              }}>×</button>
             </div>
           </li>
         ))}

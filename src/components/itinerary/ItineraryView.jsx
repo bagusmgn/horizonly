@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { formatDayLabel } from '../../utils/dateHelpers';
+import { useToast } from '../common/Toast';
+
+const mapsUrl = (place) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 
 export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, onRemove, onMove }) {
   if (days.length === 0) return <p className="empty">Trip ini belum punya hari.</p>;
@@ -22,7 +26,8 @@ export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, 
 }
 
 function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
-  const [adding, setAdding] = useState(false);
+  // mode: null | 'new' | id aktivitas yang sedang diedit
+  const [mode, setMode] = useState(null);
 
   const handleDropOnColumn = (e) => {
     e.preventDefault();
@@ -46,38 +51,58 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
     <section className="day-column" onDragOver={(e) => e.preventDefault()} onDrop={handleDropOnColumn}>
       <header className="day-column__header">
         <h3>Hari {day.day_no}</h3>
-        <span>
-          {formatDayLabel(day.date)}
-        </span>
+        <span>{formatDayLabel(day.date)}</span>
       </header>
 
-      {activities.length === 0 && <p className="empty">Belum ada aktivitas.</p>}
+      {activities.length === 0 && mode !== 'new' && <p className="empty">Belum ada aktivitas.</p>}
 
-      {activities.map((a) => (
-        <ActivityItem
-          key={a.id}
-          activity={a}
-          onDrop={(e) => handleDropOnItem(e, a)}
-          onRemove={onRemove}
-        />
-      ))}
+      {activities.map((a) =>
+        mode === a.id ? (
+          <ActivityForm
+            key={a.id}
+            initial={a}
+            submitLabel="Simpan perubahan"
+            onCancel={() => setMode(null)}
+            onSubmit={(data) => {
+              onUpdate(a.id, data);
+              setMode(null);
+            }}
+          />
+        ) : (
+          <ActivityItem
+            key={a.id}
+            activity={a}
+            onDrop={(e) => handleDropOnItem(e, a)}
+            onEdit={() => setMode(a.id)}
+            onRemove={onRemove}
+          />
+        )
+      )}
 
-      {adding ? (
+      {mode === 'new' ? (
         <ActivityForm
-          onCancel={() => setAdding(false)}
+          submitLabel="Simpan"
+          onCancel={() => setMode(null)}
           onSubmit={(data) => {
             onAdd(day.id, data);
-            setAdding(false);
+            setMode(null);
           }}
         />
       ) : (
-        <button className="add-activity" onClick={() => setAdding(true)}>+ Aktivitas</button>
+        <button className="add-activity" onClick={() => setMode('new')}>+ Aktivitas</button>
       )}
     </section>
   );
 }
 
-function ActivityItem({ activity, onDrop, onRemove }) {
+function ActivityItem({ activity, onDrop, onEdit, onRemove }) {
+  const { notify } = useToast();
+
+  const handleRemove = () => {
+    const undo = onRemove(activity.id);
+    notify(`"${activity.title}" dihapus`, { actionLabel: 'Batalkan', onAction: undo });
+  };
+
   return (
     <article
       className="activity"
@@ -92,22 +117,38 @@ function ActivityItem({ activity, onDrop, onRemove }) {
       </div>
       <div className="activity__body">
         <strong>{activity.title}</strong>
-        {activity.location && <p>{activity.location}</p>}
+        {activity.location && (
+          <p>
+            <a className="map-link" href={mapsUrl(activity.location)} target="_blank" rel="noreferrer">
+              📍 {activity.location}
+            </a>
+          </p>
+        )}
         {activity.notes && <p className="muted">{activity.notes}</p>}
       </div>
-      <button
-        className="icon-btn"
-        title="Hapus"
-        onClick={() => { if (window.confirm('Hapus aktivitas ini?')) onRemove(activity.id); }}
-      >
-        ×
-      </button>
+      <div className="activity__actions">
+        <button className="icon-btn" title="Edit" aria-label="Edit aktivitas" onClick={onEdit}>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+          </svg>
+        </button>
+        <button className="icon-btn" title="Hapus" aria-label="Hapus aktivitas" onClick={handleRemove}>
+          ×
+        </button>
+      </div>
     </article>
   );
 }
 
-function ActivityForm({ onSubmit, onCancel }) {
-  const [form, setForm] = useState({ title: '', start_time: '', end_time: '', location: '', notes: '' });
+function ActivityForm({ initial, onSubmit, onCancel, submitLabel = 'Simpan' }) {
+  const [form, setForm] = useState({
+    title: initial?.title ?? '',
+    start_time: initial?.start_time ?? '',
+    end_time: initial?.end_time ?? '',
+    location: initial?.location ?? '',
+    notes: initial?.notes ?? '',
+  });
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -127,7 +168,7 @@ function ActivityForm({ onSubmit, onCancel }) {
       <input name="location" placeholder="Lokasi" value={form.location} onChange={handleChange} />
       <textarea name="notes" placeholder="Catatan" value={form.notes} onChange={handleChange} />
       <div className="row">
-        <button type="submit">Simpan</button>
+        <button type="submit">{submitLabel}</button>
         <button type="button" onClick={onCancel}>Batal</button>
       </div>
     </form>

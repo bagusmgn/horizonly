@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTripStore } from '../hooks/useTripStore';
 import { useRates } from '../hooks/useRates';
+import { useToast } from '../components/common/Toast';
 import { formatRange } from '../utils/dateHelpers';
 import { exportTripPdf } from '../services/pdfExport';
 import ItineraryView from '../components/itinerary/ItineraryView';
@@ -18,6 +19,7 @@ const TABS = [
 export default function TripDetailPage({ tripId, onBack, onDeleted }) {
   const store = useTripStore(tripId);
   const rates = useRates();
+  const { notify } = useToast();
   const [tab, setTab] = useState('itinerary');
   const [exporting, setExporting] = useState(false);
 
@@ -35,8 +37,8 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
   const { trip } = store;
 
   const handleDelete = () => {
-    if (!window.confirm(`Hapus trip "${trip.destination}" beserta seluruh datanya?`)) return;
-    store.deleteTrip();
+    const undo = store.deleteTrip();
+    notify(`Trip "${trip.destination}" dihapus`, { actionLabel: 'Batalkan', onAction: undo, duration: 6000 });
     onDeleted?.();
   };
 
