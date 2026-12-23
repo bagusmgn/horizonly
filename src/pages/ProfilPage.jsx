@@ -1,13 +1,17 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useLocalTable } from '../hooks/useLocalTable';
 import ThemeToggle from '../components/common/ThemeToggle';
 import { createBackup, restoreBackup } from '../services/backup';
+import { notificationsSupported, requestNotificationPermission } from '../services/reminders';
 
 export default function ProfilPage({ theme, onToggle }) {
   const { rows: trips } = useLocalTable('trips');
   const { rows: wishlist } = useLocalTable('wishlist_items');
   const { rows: expenses } = useLocalTable('expenses');
   const fileRef = useRef(null);
+  const [perm, setPerm] = useState(notificationsSupported() ? Notification.permission : 'unsupported');
+
+  const enableReminders = async () => setPerm(await requestNotificationPermission());
 
   const handleReset = () => {
     if (!window.confirm('Hapus semua trip, favorit, dan pengeluaran?')) return;
@@ -56,19 +60,26 @@ export default function ProfilPage({ theme, onToggle }) {
 
       <section className="panel settings">
         <div>
+          <h4>Pengingat aktivitas</h4>
+          <p className="muted">
+            Notifikasi 10 menit sebelum aktivitas dimulai. Hanya berjalan saat aplikasi terbuka.
+          </p>
+        </div>
+        {perm === 'granted' && <span className="muted">Aktif</span>}
+        {perm === 'denied' && <span className="muted">Diblokir di pengaturan browser</span>}
+        {perm === 'unsupported' && <span className="muted">Tidak didukung browser ini</span>}
+        {perm === 'default' && <button onClick={enableReminders}>Aktifkan</button>}
+      </section>
+
+      <section className="panel settings">
+        <div>
           <h4>Cadangan data</h4>
           <p className="muted">Unduh semua data sebagai file JSON, atau pulihkan dari file cadangan.</p>
         </div>
         <div className="settings__actions">
           <button onClick={createBackup}>Cadangkan data</button>
           <button onClick={() => fileRef.current?.click()}>Pulihkan</button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleRestore}
-            hidden
-          />
+          <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleRestore} hidden />
         </div>
       </section>
 

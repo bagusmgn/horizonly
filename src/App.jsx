@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import HomePage from './pages/HomePage';
 import SearchPage from './pages/SearchPage';
 import FavoritPage from './pages/FavoritPage';
@@ -7,11 +7,17 @@ import TripForm from './components/trips/TripForm';
 import TripDetailPage from './pages/TripDetailPage';
 import BottomNav from './components/nav/BottomNav';
 import { useTheme } from './hooks/useTheme';
+import { startReminders } from './services/reminders';
 
 export default function App() {
   const [tab, setTab] = useState('home');
   const [view, setView] = useState(null); // null | { name: 'new' } | { name: 'trip', id }
   const { theme, toggle } = useTheme();
+
+  useEffect(() => {
+    const id = startReminders();
+    return () => clearInterval(id);
+  }, []);
 
   if (view?.name === 'new') {
     return <TripForm onSaved={(id) => setView({ name: 'trip', id })} onCancel={() => setView(null)} />;

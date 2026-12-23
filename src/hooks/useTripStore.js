@@ -1,4 +1,6 @@
 import { useLocalTable } from './useLocalTable';
+import { readTable } from '../services/storage';
+import { toMin, fromMin } from '../utils/timeUtils';
 
 export function useTripStore(tripId) {
   const trips = useLocalTable('trips');
@@ -26,6 +28,39 @@ export function useTripStore(tripId) {
   const addActivity = (dayId, data) =>
     activities.create({ day_id: dayId, sort_order: activitiesOfDay(dayId).length, ...data });
 
+  // Mengubah aktivitas. Jika jam mulai berubah, aktivitas sesudahnya di hari yang sama
+  // ikut digeser dengan selisih yang sama dan durasinya tetap.
+  // Mengembalikan { undo, shifted } agar UI bisa menawarkan pembatalan.
+  const updateActivity = (id, patch) => {
+    const before = readTable('activities');
+    const cur = before.find((a) => a.id === id);
+    if (!cur) return { undo: () => {}, shifted: 0 };
+
+    let next = before.map((a) => (a.id === id ? { ...a, ...patch } : a));
+    let shifted = 0;
+    const oldStart = toMin(cur.start_time);
+    const newStart = toMin(patch.start_time);
+
+    if (patch.start_time !== undefined && oldStart != null && newStart != null && newStart !== oldStart) {
+      const delta = newStart - oldStart;
+      next = next.map((a) => {
+        if (a.day_id !== cur.day_id || a.sort_order <= cur.sort_order) return a;
+        const s = toMin(a.start_time);
+        const e = toMin(a.end_time);
+        if (s == null) return a;
+        shifted++;
+        return {
+          ...a,
+          start_time: fromMin(s + delta),
+          end_time: e != null ? fromMin(e + delta) : a.end_time,
+        };
+      });
+    }
+
+    activities.setAll(next);
+    return { undo: () => activities.setAll(before), shifted };
+  };
+
   const moveActivity = (activityId, toDayId, index) => {
     const others = activitiesOfDay(toDayId).filter((a) => a.id !== activityId);
     const safeIndex = index < 0 || index > others.length ? others.length : index;
@@ -34,7 +69,6 @@ export function useTripStore(tripId) {
     ordered.forEach((item, i) => activities.update(item.id, { day_id: toDayId, sort_order: i }));
   };
 
-  // Mengembalikan fungsi undo
   const removeActivity = (id) => {
     const row = activities.rows.find((a) => a.id === id);
     activities.remove(id);
@@ -43,7 +77,6 @@ export function useTripStore(tripId) {
     };
   };
 
-  // Menghapus trip beserta data turunannya. Mengembalikan fungsi undo.
   const deleteTrip = () => {
     const snapshot = {
       trips: trips.rows.filter((t) => t.id === tripId),
@@ -85,9 +118,11 @@ export function useTripStore(tripId) {
     checklistTable: checklist,
     wishlistTable: wishlist,
     addActivity,
-    updateActivity: activities.update,
+    updateActivity,
     removeActivity,
     moveActivity,
     deleteTrip,
+    updateDay: days.update,
+    updateTrip: trips.update,
   };
 }

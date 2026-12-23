@@ -8,12 +8,14 @@ import ItineraryView from '../components/itinerary/ItineraryView';
 import BudgetView from '../components/budget/BudgetView';
 import ChecklistView from '../components/checklist/ChecklistView';
 import WishlistView from '../components/wishlist/WishlistView';
+import RecapView from '../components/recap/RecapView';
 
 const TABS = [
   { key: 'itinerary', label: 'Itinerary' },
   { key: 'budget', label: 'Anggaran' },
   { key: 'checklist', label: 'Checklist' },
   { key: 'wishlist', label: 'Wishlist' },
+  { key: 'kenangan', label: 'Kenangan' },
 ];
 
 export default function TripDetailPage({ tripId, onBack, onDeleted }) {
@@ -103,6 +105,14 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
       )}
       {tab === 'wishlist' && (
         <WishlistView items={store.wishlist} table={store.wishlistTable} tripId={tripId} />
+      )}
+      {tab === 'kenangan' && (
+        <RecapView
+          trip={trip}
+          days={store.tripDays}
+          updateTrip={store.updateTrip}
+          updateDay={store.updateDay}
+        />
       )}
     </div>
   );

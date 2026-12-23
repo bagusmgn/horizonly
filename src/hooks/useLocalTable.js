@@ -36,11 +36,10 @@ export function useLocalTable(name) {
     [name, save]
   );
 
-  // Mengembalikan baris yang sudah dihapus (dipakai untuk fitur undo)
-  const restore = useCallback(
-    (rowsToAdd) => save([...readTable(name), ...rowsToAdd]),
-    [name, save]
-  );
+  const restore = useCallback((rowsToAdd) => save([...readTable(name), ...rowsToAdd]), [name, save]);
 
-  return { rows, create, update, remove, restore };
+  // Mengganti seluruh isi tabel (dipakai untuk geser jadwal dan undo)
+  const setAll = useCallback((next) => save(next), [save]);
+
+  return { rows, create, update, remove, restore, setAll };
 }

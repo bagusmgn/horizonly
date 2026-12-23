@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { formatDayLabel } from '../../utils/dateHelpers';
+import { mapsUrl } from '../../utils/maps';
+import { findConflicts, durationMin, formatDuration, paceLabel } from '../../utils/timeUtils';
 import { useToast } from '../common/Toast';
-
-const mapsUrl = (place) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+import LocationInput from './LocationInput';
 
 export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, onRemove, onMove }) {
   if (days.length === 0) return <p className="empty">Trip ini belum punya hari.</p>;
@@ -28,6 +28,11 @@ export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, 
 function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
   // mode: null | 'new' | id aktivitas yang sedang diedit
   const [mode, setMode] = useState(null);
+  const { notify } = useToast();
+
+  const conflicts = findConflicts(activities);
+  const total = activities.reduce((sum, a) => sum + durationMin(a), 0);
+  const pace = paceLabel(total);
 
   const handleDropOnColumn = (e) => {
     e.preventDefault();
@@ -54,6 +59,14 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
         <span>{formatDayLabel(day.date)}</span>
       </header>
 
+      {activities.length > 0 && (
+        <p className="day-total">
+          Total {formatDuration(total)} ·{' '}
+          <span className={pace.tone === 'warn' ? 'danger-text' : ''}>{pace.label}</span>
+          {conflicts.size > 0 && <span className="danger-text"> · {conflicts.size} bentrok</span>}
+        </p>
+      )}
+
       {activities.length === 0 && mode !== 'new' && <p className="empty">Belum ada aktivitas.</p>}
 
       {activities.map((a) =>
@@ -64,14 +77,21 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
             submitLabel="Simpan perubahan"
             onCancel={() => setMode(null)}
             onSubmit={(data) => {
-              onUpdate(a.id, data);
+              const res = onUpdate(a.id, data);
               setMode(null);
+              if (res?.shifted > 0) {
+                notify(`Jadwal ${res.shifted} aktivitas berikutnya ikut digeser`, {
+                  actionLabel: 'Batalkan',
+                  onAction: res.undo,
+                });
+              }
             }}
           />
         ) : (
           <ActivityItem
             key={a.id}
             activity={a}
+            conflict={conflicts.has(a.id)}
             onDrop={(e) => handleDropOnItem(e, a)}
             onEdit={() => setMode(a.id)}
             onRemove={onRemove}
@@ -95,7 +115,7 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
   );
 }
 
-function ActivityItem({ activity, onDrop, onEdit, onRemove }) {
+function ActivityItem({ activity, conflict, onDrop, onEdit, onRemove }) {
   const { notify } = useToast();
 
   const handleRemove = () => {
@@ -103,9 +123,13 @@ function ActivityItem({ activity, onDrop, onEdit, onRemove }) {
     notify(`"${activity.title}" dihapus`, { actionLabel: 'Batalkan', onAction: undo });
   };
 
+  const classes = ['activity'];
+  if (conflict) classes.push('activity--conflict');
+  if (activity.done) classes.push('activity--done');
+
   return (
     <article
-      className="activity"
+      className={classes.join(' ')}
       draggable
       onDragStart={(e) => e.dataTransfer.setData('text/plain', activity.id)}
       onDragOver={(e) => e.preventDefault()}
@@ -116,10 +140,19 @@ function ActivityItem({ activity, onDrop, onEdit, onRemove }) {
         {activity.end_time && <span> – {activity.end_time}</span>}
       </div>
       <div className="activity__body">
-        <strong>{activity.title}</strong>
+        <strong>
+          {activity.title}
+          {activity.suggested && <span className="tag">Saran</span>}
+        </strong>
+        {conflict && <p className="danger-text">⚠ Jadwal bentrok dengan aktivitas lain</p>}
         {activity.location && (
           <p>
-            <a className="map-link" href={mapsUrl(activity.location)} target="_blank" rel="noreferrer">
+            <a
+              className="map-link"
+              href={mapsUrl(activity.location, activity.lat, activity.lng)}
+              target="_blank"
+              rel="noreferrer"
+            >
               📍 {activity.location}
             </a>
           </p>
@@ -147,6 +180,8 @@ function ActivityForm({ initial, onSubmit, onCancel, submitLabel = 'Simpan' }) {
     start_time: initial?.start_time ?? '',
     end_time: initial?.end_time ?? '',
     location: initial?.location ?? '',
+    lat: initial?.lat ?? null,
+    lng: initial?.lng ?? null,
     notes: initial?.notes ?? '',
   });
 
@@ -165,7 +200,11 @@ function ActivityForm({ initial, onSubmit, onCancel, submitLabel = 'Simpan' }) {
         <input type="time" name="start_time" value={form.start_time} onChange={handleChange} />
         <input type="time" name="end_time" value={form.end_time} onChange={handleChange} />
       </div>
-      <input name="location" placeholder="Lokasi" value={form.location} onChange={handleChange} />
+      <LocationInput
+        value={form.location}
+        onChange={(v) => setForm((f) => ({ ...f, location: v, lat: null, lng: null }))}
+        onPick={({ location, lat, lng }) => setForm((f) => ({ ...f, location, lat, lng }))}
+      />
       <textarea name="notes" placeholder="Catatan" value={form.notes} onChange={handleChange} />
       <div className="row">
         <button type="submit">{submitLabel}</button>

@@ -488,3 +488,40 @@ input.range__input::-moz-range-thumb {
 
 /* ================= Tautan Maps ================= */
 .map-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ================= Rekomendasi itinerary ================= */
+.check-row { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 0.9rem; }
+.check-row input { width: 44px; }
+.tag {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-pill);
+  background: var(--accent-soft); color: var(--text); font-size: 0.7rem; font-weight: 600;
+  vertical-align: middle;
+}
+
+/* ================= Itinerary: bentrok, selesai, total ================= */
+.activity--conflict { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+.activity--done { opacity: 0.55; }
+.activity--done strong { text-decoration: line-through; }
+.day-total { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* ================= Pencarian lokasi ================= */
+.loc-wrap { position: relative; }
+.loc-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+  display: grid; gap: 2px; padding: 6px; max-height: 240px; overflow-y: auto;
+  border-radius: 16px; background: var(--select-bg);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}
+.loc-results button {
+  display: block; width: 100%; text-align: left; border-radius: 10px;
+  background: transparent; font-size: 0.85rem; padding: 8px 10px; line-height: 1.35;
+}
+.loc-note { margin: 4px 10px; }
+
+/* ================= Panel hari ini ================= */
+.today .check-list li a { white-space: nowrap; }
+
+/* ================= Kenangan ================= */
+.recap { display: grid; gap: 12px; }
+.recap textarea { min-height: 90px; }
+.recap__day { display: grid; gap: 6px; }
