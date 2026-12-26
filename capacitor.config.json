@@ -1,0 +1,11 @@
+{
+  "appId": "com.tripplanner.app",
+  "appName": "Trip Planner",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#e6e9ef"
+  }
+}

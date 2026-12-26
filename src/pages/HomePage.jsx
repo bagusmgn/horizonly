@@ -3,6 +3,7 @@ import { useLocalTable } from '../hooks/useLocalTable';
 import { useRates } from '../hooks/useRates';
 import { getTripStatus } from '../utils/tripStatus';
 import TripCard from '../components/trips/TripCard';
+import TodayPanel from '../components/today/TodayPanel';
 
 const TABS = [
   { key: 'planning', label: 'Akan datang' },
@@ -24,6 +25,8 @@ export default function HomePage({ onNewTrip, onOpenTrip }) {
         <h1>Trip Planner</h1>
         <button onClick={onNewTrip}>+ Trip baru</button>
       </header>
+
+      <TodayPanel />
 
       <nav className="home__tabs">
         {TABS.map((t) => (

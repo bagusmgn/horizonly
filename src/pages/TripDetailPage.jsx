@@ -1,23 +1,27 @@
 import { useState } from 'react';
 import { useTripStore } from '../hooks/useTripStore';
 import { useRates } from '../hooks/useRates';
+import { useToast } from '../components/common/Toast';
 import { formatRange } from '../utils/dateHelpers';
 import { exportTripPdf } from '../services/pdfExport';
 import ItineraryView from '../components/itinerary/ItineraryView';
 import BudgetView from '../components/budget/BudgetView';
 import ChecklistView from '../components/checklist/ChecklistView';
 import WishlistView from '../components/wishlist/WishlistView';
+import RecapView from '../components/recap/RecapView';
 
 const TABS = [
   { key: 'itinerary', label: 'Itinerary' },
   { key: 'budget', label: 'Anggaran' },
   { key: 'checklist', label: 'Checklist' },
   { key: 'wishlist', label: 'Wishlist' },
+  { key: 'kenangan', label: 'Kenangan' },
 ];
 
 export default function TripDetailPage({ tripId, onBack, onDeleted }) {
   const store = useTripStore(tripId);
   const rates = useRates();
+  const { notify } = useToast();
   const [tab, setTab] = useState('itinerary');
   const [exporting, setExporting] = useState(false);
 
@@ -35,8 +39,8 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
   const { trip } = store;
 
   const handleDelete = () => {
-    if (!window.confirm(`Hapus trip "${trip.destination}" beserta seluruh datanya?`)) return;
-    store.deleteTrip();
+    const undo = store.deleteTrip();
+    notify(`Trip "${trip.destination}" dihapus`, { actionLabel: 'Batalkan', onAction: undo, duration: 6000 });
     onDeleted?.();
   };
 
@@ -101,6 +105,14 @@ export default function TripDetailPage({ tripId, onBack, onDeleted }) {
       )}
       {tab === 'wishlist' && (
         <WishlistView items={store.wishlist} table={store.wishlistTable} tripId={tripId} />
+      )}
+      {tab === 'kenangan' && (
+        <RecapView
+          trip={trip}
+          days={store.tripDays}
+          updateTrip={store.updateTrip}
+          updateDay={store.updateDay}
+        />
       )}
     </div>
   );

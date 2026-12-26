@@ -464,3 +464,104 @@ input.range__input::-moz-range-thumb {
 .trip-detail__actions button:first-child:hover { background: var(--accent-strong); }
 .trip-detail__actions button:disabled { opacity: 0.6; cursor: wait; }
 .settings__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ================= Aksi pada aktivitas ================= */
+.activity__actions { display: flex; align-items: center; gap: 2px; }
+.activity__actions .icon-btn { width: 28px; height: 28px; }
+
+/* ================= Toast undo ================= */
+.toast {
+  position: fixed; left: 50%; bottom: 102px; z-index: 60; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 10px 10px 20px; max-width: calc(100vw - 32px);
+  border-radius: var(--radius-pill);
+  background: var(--glass); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  animation: toast-in 0.25s ease;
+}
+.toast span { font-size: 0.95rem; color: var(--text); }
+.toast button { background: var(--cta-bg); color: var(--cta-text); font-weight: 600; padding: 8px 16px; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ================= Tautan Maps ================= */
+.map-link { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ================= Rekomendasi itinerary ================= */
+.check-row { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 0.9rem; }
+.check-row input { width: 44px; }
+.tag {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-pill);
+  background: var(--accent-soft); color: var(--text); font-size: 0.7rem; font-weight: 600;
+  vertical-align: middle;
+}
+
+/* ================= Itinerary: bentrok, selesai, total ================= */
+.activity--conflict { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
+.activity--done { opacity: 0.55; }
+.activity--done strong { text-decoration: line-through; }
+.day-total { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+/* ================= Pencarian lokasi ================= */
+.loc-wrap { position: relative; }
+.loc-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+  display: grid; gap: 2px; padding: 6px; max-height: 240px; overflow-y: auto;
+  border-radius: 16px; background: var(--select-bg);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+}
+.loc-results button {
+  display: block; width: 100%; text-align: left; border-radius: 10px;
+  background: transparent; font-size: 0.85rem; padding: 8px 10px; line-height: 1.35;
+}
+.loc-note { margin: 4px 10px; }
+
+/* ================= Panel hari ini ================= */
+.today .check-list li a { white-space: nowrap; }
+
+/* ================= Kenangan ================= */
+.recap { display: grid; gap: 12px; }
+.recap textarea { min-height: 90px; }
+.recap__day { display: grid; gap: 6px; }
+
+/* ================= Pindah aktivitas tanpa drag ================= */
+.move-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.move-btn {
+  padding: 4px 10px; font-size: 0.8rem; min-width: 32px;
+  background: var(--surface); color: var(--text-2);
+}
+.move-btn:disabled { opacity: 0.35; cursor: default; }
+.move-select { width: auto; padding: 5px 12px; font-size: 0.8rem; border-radius: var(--radius-pill); }
+
+/* ================= Hasil pencarian isi trip ================= */
+.content-hit {
+  width: 100%; display: grid; gap: 2px; text-align: left;
+  padding: 12px 16px; border-radius: var(--radius-md);
+  background: var(--row-bg); border: 1px solid var(--glass-border);
+}
+.content-hit:hover { background: var(--row-hover); }
+.content-hit small { color: var(--muted); }
+.content-hit .muted { font-size: 0.8rem; }
+
+/* ================= Kontras tinggi (harus di akhir agar menimpa tema) ================= */
+html[data-contrast='high'] {
+  --text-2: var(--text);
+  --muted: var(--text-2);
+  --glass-border: rgba(127, 127, 127, 0.75);
+}
+html[data-contrast='high'] button { border: 1px solid currentColor; }
+
+/* ================= Tab aktif (harus di akhir agar menang atas aturan tab lain) ================= */
+.home__tabs button.active,
+.trip-detail__tabs button.active {
+  background: var(--active-bg);
+  color: var(--active-text);
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.home__tabs button.active:hover,
+.trip-detail__tabs button.active:hover {
+  background: var(--active-bg);
+}

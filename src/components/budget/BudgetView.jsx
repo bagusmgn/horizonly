@@ -1,40 +1,51 @@
 import { useState } from 'react';
-import { summarizeExpenses, CATEGORIES } from '../../utils/budgetCalc';
+import { summarizeExpenses, tripAmount, CATEGORIES } from '../../utils/budgetCalc';
 import { todayLocal } from '../../utils/dateHelpers';
+import { convert } from '../../services/currency';
+import { useToast } from '../common/Toast';
 import MoneyInput from '../common/MoneyInput';
 
-const emptyForm = () => ({
+const CURRENCIES = ['IDR', 'JPY', 'USD', 'EUR', 'SGD'];
+
+const emptyForm = (currency) => ({
   category: 'food',
   amount: '',
+  currency,
   description: '',
   spent_on: todayLocal(),
 });
 
 export default function BudgetView({ trip, expenses, expensesTable, rates }) {
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(() => emptyForm(trip.currency));
+  const { notify } = useToast();
 
   if (!rates) return <p className="muted">Memuat kurs...</p>;
 
   const summary = summarizeExpenses(expenses, trip, rates);
-  const fmt = (n) => `${trip.currency} ${Math.round(Number(n)).toLocaleString('id-ID')}`;
+  const fmt = (n, cur = trip.currency) => `${cur} ${Math.round(Number(n)).toLocaleString('id-ID')}`;
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.amount || Number(form.amount) <= 0) return;
+    const amount = Number(form.amount);
+    if (!amount || amount <= 0) return;
+    // Kurs dicatat saat transaksi, sehingga total tetap stabil
+    const converted = convert(amount, form.currency, trip.currency, rates);
     expensesTable.create({
       trip_id: trip.id,
-      ...form,
-      amount: Number(form.amount),
-      currency: trip.currency,
+      category: form.category,
+      description: form.description,
+      spent_on: form.spent_on,
+      amount,
+      currency: form.currency,
+      amount_trip: converted,
+      rate_at: new Date().toISOString(),
     });
-    setForm(emptyForm());
+    setForm(emptyForm(trip.currency));
   };
 
-  const sortedExpenses = [...expenses].sort((a, b) =>
-    (b.spent_on || '').localeCompare(a.spent_on || '')
-  );
+  const sortedExpenses = [...expenses].sort((a, b) => (b.spent_on || '').localeCompare(a.spent_on || ''));
 
   return (
     <div className="budget">
@@ -77,17 +88,20 @@ export default function BudgetView({ trip, expenses, expensesTable, rates }) {
       )}
 
       <form className="expense-form" onSubmit={handleSubmit}>
-        <select name="category" value={form.category} onChange={handleChange}>
+        <select name="category" value={form.category} onChange={handleChange} aria-label="Kategori">
           {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
         <MoneyInput
           name="amount"
-          placeholder={`Jumlah (${trip.currency})`}
+          placeholder="Jumlah"
           value={form.amount}
           onChange={(digits) => setForm((f) => ({ ...f, amount: digits }))}
         />
+        <select name="currency" value={form.currency} onChange={handleChange} aria-label="Mata uang">
+          {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
         <input name="description" placeholder="Keterangan" value={form.description} onChange={handleChange} />
-        <input type="date" name="spent_on" value={form.spent_on} onChange={handleChange} />
+        <input type="date" name="spent_on" value={form.spent_on} onChange={handleChange} aria-label="Tanggal" />
         <button type="submit">Catat pengeluaran</button>
       </form>
 
@@ -97,10 +111,22 @@ export default function BudgetView({ trip, expenses, expensesTable, rates }) {
             <div>
               <strong>{e.description || CATEGORIES.find((c) => c.key === e.category)?.label}</strong>
               <span className="muted"> · {e.spent_on}</span>
+              {e.currency !== trip.currency && (
+                <div className="muted">≈ {fmt(tripAmount(e, trip, rates))}</div>
+              )}
             </div>
             <div>
               {e.currency} {Number(e.amount).toLocaleString('id-ID')}
-              <button className="icon-btn" title="Hapus" onClick={() => expensesTable.remove(e.id)}>×</button>
+              <button
+                className="icon-btn"
+                title="Hapus"
+                onClick={() => {
+                  expensesTable.remove(e.id);
+                  notify('Pengeluaran dihapus', { actionLabel: 'Batalkan', onAction: () => expensesTable.restore([e]) });
+                }}
+              >
+                ×
+              </button>
             </div>
           </li>
         ))}

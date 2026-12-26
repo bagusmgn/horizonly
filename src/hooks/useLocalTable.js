@@ -1,8 +1,6 @@
 import { useCallback, useReducer } from 'react';
 import { readTable, writeTable } from '../services/storage';
 
-// Selalu membaca data terbaru dari localStorage saat render,
-// sehingga tidak ada salinan state lama yang bisa tertinggal.
 export function useLocalTable(name) {
   const [, bump] = useReducer((x) => x + 1, 0);
   const rows = readTable(name);
@@ -29,18 +27,19 @@ export function useLocalTable(name) {
   );
 
   const update = useCallback(
-    (id, patch) => {
-      save(readTable(name).map((r) => (r.id === id ? { ...r, ...patch } : r)));
-    },
+    (id, patch) => save(readTable(name).map((r) => (r.id === id ? { ...r, ...patch } : r))),
     [name, save]
   );
 
   const remove = useCallback(
-    (id) => {
-      save(readTable(name).filter((r) => r.id !== id));
-    },
+    (id) => save(readTable(name).filter((r) => r.id !== id)),
     [name, save]
   );
 
-  return { rows, create, update, remove };
+  const restore = useCallback((rowsToAdd) => save([...readTable(name), ...rowsToAdd]), [name, save]);
+
+  // Mengganti seluruh isi tabel (dipakai untuk geser jadwal dan undo)
+  const setAll = useCallback((next) => save(next), [save]);
+
+  return { rows, create, update, remove, restore, setAll };
 }
