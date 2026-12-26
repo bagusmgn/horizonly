@@ -22,3 +22,12 @@ describe('summarizeExpenses', () => {
     expect(s.overBudget).toBe(true);
   });
 });
+
+describe('kurs saat transaksi', () => {
+  it('memakai amount_trip yang tersimpan, bukan kurs terbaru', () => {
+    const trip = { currency: 'IDR', budget_total: 1000000 };
+    const expenses = [{ amount: 10, currency: 'USD', amount_trip: 150000, category: 'food' }];
+    const s = summarizeExpenses(expenses, trip, { USD: 1, IDR: 20000 });
+    expect(s.total).toBe(150000);
+  });
+});

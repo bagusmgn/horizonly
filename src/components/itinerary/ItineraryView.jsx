@@ -14,6 +14,7 @@ export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, 
         <DayColumn
           key={day.id}
           day={day}
+          allDays={days}
           activities={activitiesOfDay(day.id)}
           onAdd={onAdd}
           onUpdate={onUpdate}
@@ -25,7 +26,7 @@ export default function ItineraryView({ days, activitiesOfDay, onAdd, onUpdate, 
   );
 }
 
-function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
+function DayColumn({ day, allDays, activities, onAdd, onUpdate, onRemove, onMove }) {
   // mode: null | 'new' | id aktivitas yang sedang diedit
   const [mode, setMode] = useState(null);
   const { notify } = useToast();
@@ -33,6 +34,7 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
   const conflicts = findConflicts(activities);
   const total = activities.reduce((sum, a) => sum + durationMin(a), 0);
   const pace = paceLabel(total);
+  const otherDays = allDays.filter((d) => d.id !== day.id);
 
   const handleDropOnColumn = (e) => {
     e.preventDefault();
@@ -69,7 +71,7 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
 
       {activities.length === 0 && mode !== 'new' && <p className="empty">Belum ada aktivitas.</p>}
 
-      {activities.map((a) =>
+      {activities.map((a, i) =>
         mode === a.id ? (
           <ActivityForm
             key={a.id}
@@ -92,9 +94,15 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
             key={a.id}
             activity={a}
             conflict={conflicts.has(a.id)}
+            isFirst={i === 0}
+            isLast={i === activities.length - 1}
+            otherDays={otherDays}
             onDrop={(e) => handleDropOnItem(e, a)}
             onEdit={() => setMode(a.id)}
             onRemove={onRemove}
+            onMoveUp={() => onMove(a.id, day.id, i - 1)}
+            onMoveDown={() => onMove(a.id, day.id, i + 1)}
+            onMoveToDay={(dayId) => onMove(a.id, dayId, Number.MAX_SAFE_INTEGER)}
           />
         )
       )}
@@ -115,7 +123,10 @@ function DayColumn({ day, activities, onAdd, onUpdate, onRemove, onMove }) {
   );
 }
 
-function ActivityItem({ activity, conflict, onDrop, onEdit, onRemove }) {
+function ActivityItem({
+  activity, conflict, isFirst, isLast, otherDays,
+  onDrop, onEdit, onRemove, onMoveUp, onMoveDown, onMoveToDay,
+}) {
   const { notify } = useToast();
 
   const handleRemove = () => {
@@ -147,17 +158,30 @@ function ActivityItem({ activity, conflict, onDrop, onEdit, onRemove }) {
         {conflict && <p className="danger-text">⚠ Jadwal bentrok dengan aktivitas lain</p>}
         {activity.location && (
           <p>
-            <a
-              className="map-link"
-              href={mapsUrl(activity.location, activity.lat, activity.lng)}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <a className="map-link" href={mapsUrl(activity.location, activity.lat, activity.lng)} target="_blank" rel="noreferrer">
               📍 {activity.location}
             </a>
           </p>
         )}
         {activity.notes && <p className="muted">{activity.notes}</p>}
+
+        <div className="move-row">
+          <button className="move-btn" onClick={onMoveUp} disabled={isFirst} aria-label="Naikkan urutan">▲</button>
+          <button className="move-btn" onClick={onMoveDown} disabled={isLast} aria-label="Turunkan urutan">▼</button>
+          {otherDays.length > 0 && (
+            <select
+              className="move-select"
+              aria-label="Pindah ke hari"
+              value=""
+              onChange={(e) => e.target.value && onMoveToDay(e.target.value)}
+            >
+              <option value="">Pindah ke…</option>
+              {otherDays.map((d) => (
+                <option key={d.id} value={d.id}>Hari {d.day_no}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
       <div className="activity__actions">
         <button className="icon-btn" title="Edit" aria-label="Edit aktivitas" onClick={onEdit}>
@@ -166,9 +190,7 @@ function ActivityItem({ activity, conflict, onDrop, onEdit, onRemove }) {
             <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
           </svg>
         </button>
-        <button className="icon-btn" title="Hapus" aria-label="Hapus aktivitas" onClick={handleRemove}>
-          ×
-        </button>
+        <button className="icon-btn" title="Hapus" aria-label="Hapus aktivitas" onClick={handleRemove}>×</button>
       </div>
     </article>
   );

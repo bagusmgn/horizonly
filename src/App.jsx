@@ -8,11 +8,13 @@ import TripDetailPage from './pages/TripDetailPage';
 import BottomNav from './components/nav/BottomNav';
 import { useTheme } from './hooks/useTheme';
 import { startReminders } from './services/reminders';
+import { useA11y } from './hooks/useA11y';
 
 export default function App() {
   const [tab, setTab] = useState('home');
   const [view, setView] = useState(null); // null | { name: 'new' } | { name: 'trip', id }
   const { theme, toggle } = useTheme();
+  const [a11y, setA11y] = useA11y();
 
   useEffect(() => {
     const id = startReminders();
@@ -44,7 +46,7 @@ export default function App() {
       page = <FavoritPage onOpenTrip={openTrip} />;
       break;
     case 'profil':
-      page = <ProfilPage theme={theme} onToggle={toggle} />;
+      page = <ProfilPage theme={theme} onToggle={toggle} a11y={a11y} setA11y={setA11y} />;
       break;
     default:
       page = <HomePage onNewTrip={() => setView({ name: 'new' })} onOpenTrip={openTrip} />;

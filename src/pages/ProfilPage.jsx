@@ -4,7 +4,7 @@ import ThemeToggle from '../components/common/ThemeToggle';
 import { createBackup, restoreBackup } from '../services/backup';
 import { notificationsSupported, requestNotificationPermission } from '../services/reminders';
 
-export default function ProfilPage({ theme, onToggle }) {
+export default function ProfilPage({ theme, onToggle, a11y, setA11y }) {
   const { rows: trips } = useLocalTable('trips');
   const { rows: wishlist } = useLocalTable('wishlist_items');
   const { rows: expenses } = useLocalTable('expenses');
@@ -56,6 +56,32 @@ export default function ProfilPage({ theme, onToggle }) {
           <p className="muted">Pilih tema terang atau gelap.</p>
         </div>
         <ThemeToggle theme={theme} onToggle={onToggle} />
+      </section>
+
+      <section className="panel settings">
+        <div>
+          <h4>Aksesibilitas</h4>
+          <p className="muted">Ukuran huruf dan kontras tampilan.</p>
+        </div>
+        <div className="settings__actions">
+          <select
+            aria-label="Ukuran huruf"
+            value={a11y.fontScale}
+            onChange={(e) => setA11y({ ...a11y, fontScale: e.target.value })}
+          >
+            <option value="normal">Huruf normal</option>
+            <option value="large">Huruf besar</option>
+            <option value="xlarge">Huruf sangat besar</option>
+          </select>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={a11y.highContrast}
+              onChange={(e) => setA11y({ ...a11y, highContrast: e.target.checked })}
+            />
+            Kontras tinggi
+          </label>
+        </div>
       </section>
 
       <section className="panel settings">
